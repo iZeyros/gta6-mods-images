@@ -1,0 +1,30 @@
+name: Mise à jour du catalogue
+
+on:
+  schedule:
+    - cron: '37 * * * *'   # toutes les heures, après le catalogue d'origine
+  workflow_dispatch:
+  push:
+    paths: [ajouter_images.py]
+
+permissions:
+  contents: write
+
+concurrency: catalogue
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ajouter_images.py
+      - name: Enregistrer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json images.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Mise à jour du catalogue"
+          git pull --rebase -X theirs
+          git push
